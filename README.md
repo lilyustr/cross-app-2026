@@ -343,7 +343,7 @@ API запускається на фіксованому порту **`5080`**:
 
 7. **Видалення товару (`204 No Content`):**
 
-    curl -i -X DELETE http://localhost:5080/api/products/<id>
+    curl -i -X DELETE http://localhost:5080/api/products/<id> f0284558
 
 8. **Перевірка валідації (`400 Bad Request`, RFC 9457 `ValidationProblemDetails`):**
 
@@ -373,3 +373,34 @@ dotnet test tests/Api.Tests
 #### Запуск інтеграційних тестів
 ```bash
 dotnet test
+
+
+## База даних і міграції (Лабораторна робота №11)
+
+Для постійного зберігання даних використовується **SQLite** та **Entity Framework Core 10**.
+
+* **Ключ конфігурації підключення:** `ConnectionStrings:AppDb` у файлі `src/Api/appsettings.json` (за замовчуванням `"Data Source=data/app.db"`). Відносний шлях автоматично перетворюється на абсолютний відносно `ContentRootPath` (`src/Api/data/app.db`).
+
+### Основні команди EF Core CLI
+
+* **Створити нову міграцію:**
+  ```bash
+  dotnet ef migrations add <MigrationName> --project src/Infrastructure --startup-project src/Api
+  ```
+
+* **Застосувати міграції та створити/оновити БД:**
+  ```bash
+  dotnet ef database update --project src/Infrastructure --startup-project src/Api
+  ```
+
+* **Переглянути список міграцій:**
+  ```bash
+  dotnet ef migrations list --project src/Infrastructure --startup-project src/Api
+  ```
+
+* **Скинути базу даних (повне очищення і перестворення схеми):**
+  ```bash
+  dotnet ef database drop --force --project src/Infrastructure --startup-project src/Api
+  dotnet ef database update --project src/Infrastructure --startup-project src/Api
+  ```
+  *(Альтернативно можна видалити файл `src/Api/data/app.db` і виконати `dotnet ef database update` або запустити API у режимі `Development`.)*
