@@ -1,10 +1,19 @@
 using Web.Components;
+using Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+
+
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"]
+    ?? throw new InvalidOperationException("Не задано Api:BaseUrl");
+
+builder.Services.AddHttpClient<ProductsApiClient>(c =>
+    c.BaseAddress = new Uri(apiBaseUrl));
 
 var app = builder.Build();
 

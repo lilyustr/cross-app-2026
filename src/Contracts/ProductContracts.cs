@@ -1,0 +1,40 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Contracts;
+
+public sealed class ProductDto
+{
+    public string Id { get; set; } = "";
+
+    [Required(ErrorMessage = "Артикул обов'язковий.")]
+    [StringLength(32)]
+    public string Sku { get; set; } = "";
+
+    [Required(ErrorMessage = "Назва обов'язкова.")]
+    [StringLength(200)]
+    public string Name { get; set; } = "";
+
+    [Required(ErrorMessage = "Одиниця виміру обов'язкова.")]
+    [StringLength(20)]
+    public string Unit { get; set; } = "";
+
+    [Range(0, int.MaxValue, ErrorMessage = "Кількість не може бути від'ємною.")]
+    public int Quantity { get; set; }
+}
+
+public sealed record SaveProductRequest(
+    string? Sku,
+    string? Name,
+    string? Unit,
+    int Quantity);
+
+public sealed record PagedResponse<T>(
+    IReadOnlyList<T> Items,
+    int Total,
+    int Page,
+    int PageSize);
+
+public sealed record ValidationProblemResponse(
+    string? Title,
+    string? Detail,
+    Dictionary<string, string[]>? Errors);

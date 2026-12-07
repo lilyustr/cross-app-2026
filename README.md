@@ -404,3 +404,30 @@ dotnet test
   dotnet ef database update --project src/Infrastructure --startup-project src/Api
   ```
   *(Альтернативно можна видалити файл `src/Api/data/app.db` і виконати `dotnet ef database update` або запустити API у режимі `Development`.)*
+
+
+  ## Вебклієнт Blazor (`src/Web`, Лабораторна робота №12)
+
+### Архітектура та режим відтворення
+* **Режим Blazor:** `Blazor Web App` із глобальним режимом **Interactive Server** (`--interactivity Server --all-interactive`).
+* **Де виконується код:** увесь C#-код компонентів (`.razor`) і типізований клієнт `ProductsApiClient` виконуються **на сервері `src/Web`**, а оновлення інтерфейсу (DOM) і події користувача передаються між браузером і сервером `Web` через з'єднання **SignalR**.
+* **Ізоляція шарів:** `src/Web` не посилається на `src/Infrastructure` і не має доступу до SQLite — уся робота з даними відбувається по HTTP через `src/Api`.
+* **Навіщо налаштовано CORS у `src/Api`:** звернення від `Interactive Server` до `Api` є міжсерверними (`server-to-server`), тому браузерний CORS до них не застосовується. Політика CORS (`Cors:WebOrigin`) додана в `src/Api` для підтримки браузерних клієнтів з іншим origin (наприклад, `Blazor WebAssembly` на порті `5090`).
+
+### Ключі конфігурації
+* **`src/Web/appsettings.json`** — `Api:BaseUrl`: `"http://localhost:5080"` (базова адреса бекенду для `ProductsApiClient`).
+* **`src/Api/appsettings.json`** — `Cors:WebOrigin`: `"http://localhost:5090"` (дозволений origin вебклієнта).
+
+### Запуск двох процесів
+1. **Термінал 1 — запуск `Api` (порт `5080`):**
+   ```bash
+   dotnet run --project src/Api --urls http://localhost:5080
+   ```
+2. **Термінал 2 — запуск `Web` (порт `5090`):**
+   ```bash
+   dotnet run --project src/Web --urls http://localhost:5090
+   ```
+3. Відкрити у браузері: `http://localhost:5090/products` (Scalar UI бекенду: `http://localhost:5080/scalar`).
+
+### Скріншот інтерфейсу
+![Список товарів у Blazor Web](image.png)

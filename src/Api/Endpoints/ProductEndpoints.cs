@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Api.Contracts;
 using Api.Validation;
+using Contracts;
 using Core.Abstractions;
 using Core.Domain;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -13,13 +14,14 @@ public static class ProductEndpoints
     {
         var group = app.MapGroup("/api/products").WithTags("Products");
 
-        
-// 1. GET списку товарів з пагінацією та пошуком
+        // 1. GET списку товарів з пагінацією, пошуком та сортуванням
         group.MapGet("/", Results<Ok<PagedResponse<ProductDto>>, ValidationProblem> (
             ICatalogStore store,
             int page = 1,
             int pageSize = 20,
-            string? search = null) =>
+            string? search = null,
+            string? sortBy = null,
+            string? sortDir = null) =>
         {
             var errors = new Dictionary<string, string[]>();
             if (page < 1)
@@ -30,26 +32,10 @@ public static class ProductEndpoints
             if (errors.Count > 0)
                 return TypedResults.ValidationProblem(errors);
 
-            IEnumerable<Product> query = store.List();
+            var (items, total) = store.ListPaged(page, pageSize, search, sortBy, sortDir);
+            var dtos = items.Select(p => p.ToContractDto()).ToList();
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var term = search.Trim();
-                query = query.Where(p =>
-                    p.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                    p.Sku.Contains(term, StringComparison.OrdinalIgnoreCase));
-            }
-
-            var filtered = query.ToList();
-            var total = filtered.Count;
-
-            var items = filtered
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .Select(ProductDto.FromDomain)
-                .ToList();
-
-            return TypedResults.Ok(new PagedResponse<ProductDto>(items, total, page, pageSize));
+            return TypedResults.Ok(new PagedResponse<ProductDto>(dtos, total, page, pageSize));
         });
 
         // Додатковий маршрут за варіантом "Склад": товари з низьким залишком
@@ -57,7 +43,7 @@ public static class ProductEndpoints
         {
             var items = store.List()
                 .Where(p => p.Quantity <= threshold)
-                .Select(ProductDto.FromDomain)
+                .Select(p => p.ToContractDto())
                 .ToList();
 
             return TypedResults.Ok(items);
@@ -67,7 +53,7 @@ public static class ProductEndpoints
         group.MapGet("/{id}", Results<Ok<ProductDto>, NotFound> (string id, ICatalogStore store) =>
         {
             return store.GetById(id) is { } found
-                ? TypedResults.Ok(ProductDto.FromDomain(found))
+                ? TypedResults.Ok(found.ToContractDto())
                 : TypedResults.NotFound();
         });
 
@@ -76,7 +62,6 @@ public static class ProductEndpoints
             SaveProductRequest request,
             ICatalogStore store) =>
         {
-
             var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
             var created = Product.Create(
                 id,
@@ -87,7 +72,7 @@ public static class ProductEndpoints
 
             store.Add(created);
 
-            return TypedResults.Created($"/api/products/{created.Id}", ProductDto.FromDomain(created));
+            return TypedResults.Created($"/api/products/{created.Id}", created.ToContractDto());
         })
         .AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 
@@ -97,7 +82,6 @@ public static class ProductEndpoints
             SaveProductRequest request,
             ICatalogStore store) =>
         {
-
             if (store.GetById(id) is null)
                 return TypedResults.NotFound();
 
@@ -110,7 +94,7 @@ public static class ProductEndpoints
 
             store.Update(replacement);
 
-            return TypedResults.Ok(ProductDto.FromDomain(replacement));
+            return TypedResults.Ok(replacement.ToContractDto());
         })
         .AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 

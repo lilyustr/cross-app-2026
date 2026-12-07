@@ -1,0 +1,205 @@
+@page "/products"
+@rendermode InteractiveServer
+@implements IDisposable
+@using Web.Services
+@inject ProductsApiClient Api
+
+<PageTitle>Товари на складі</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Товари на складі</h1>
+    <a class="btn btn-primary" href="/products/new">Додати</a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input class="form-control"
+               placeholder="Пошук за артикулом або назвою..."
+               @bind="searchTerm"
+               @bind:event="oninput"
+               @onkeydown="HandleSearchKeyDown" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" @onclick="LoadProductsAsync">Знайти</button>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(searchTerm))
+    {
+        <div class="col-auto">
+            <button class="btn btn-outline-secondary" @onclick="ResetSearchAsync">Скинути</button>
+        </div>
+    }
+</div>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+else if (items is null)
+{
+    <p><em>Завантаження...</em></p>
+}
+else if (items.Count == 0)
+{
+    <p>Записів не знайдено.</p>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>
+                    <button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => ToggleSortAsync("sku")'>
+                        Артикул @SortIndicator("sku")
+                    </button>
+                </th>
+                <th>
+                    <button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => ToggleSortAsync("name")'>
+                        Назва @SortIndicator("name")
+                    </button>
+                </th>
+                <th>
+                    <button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => ToggleSortAsync("quantity")'>
+                        К-сть @SortIndicator("quantity")
+                    </button>
+                </th>
+                <th>
+                    <button class="btn btn-link p-0 fw-bold text-decoration-none" @onclick='() => ToggleSortAsync("unit")'>
+                        Од. @SortIndicator("unit")
+                    </button>
+                </th>
+                <th class="text-end">Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in items)
+            {
+                <tr class="@(item.Quantity < 10 ? "table-warning" : "")">
+                    <td><code>@item.Sku</code></td>
+                    <td>@item.Name</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.Unit</td>
+                    <td class="text-end">
+                        @if (confirmDeleteId == item.Id)
+                        {
+                            <span class="me-2 text-danger small">Видалити?</span>
+                            <button class="btn btn-sm btn-danger me-1"
+                                    disabled="@deleting"
+                                    @onclick="() => ConfirmDeleteAsync(item.Id)">
+                                Так
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    disabled="@deleting"
+                                    @onclick="() => confirmDeleteId = null">
+                                Ні
+                            </button>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sm btn-outline-secondary me-1" href="@($"/products/{item.Id}")">
+                                Редагувати
+                            </a>
+                            <button class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => confirmDeleteId = item.Id">
+                                Видалити
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<ProductDto>? items;
+    private string? error;
+    private string? searchTerm;
+    private string sortBy = "sku";
+    private string sortDir = "asc";
+
+    private string? confirmDeleteId;
+    private bool deleting;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProductsAsync();
+    }
+
+    private async Task LoadProductsAsync()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+
+        error = null;
+        try
+        {
+            items = await Api.ListAsync(searchTerm, sortBy, sortDir, token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Попередній запит скасовано через новий пошук або швидкий перехід зі сторінки
+        }
+        catch (HttpRequestException)
+        {
+            error = "Api недоступний. Перевірте, чи запущено src/Api.";
+        }
+    }
+
+    private async Task ToggleSortAsync(string column)
+    {
+        if (sortBy == column)
+        {
+            sortDir = sortDir == "asc" ? "desc" : "asc";
+        }
+        else
+        {
+            sortBy = column;
+            sortDir = "asc";
+        }
+
+        await LoadProductsAsync();
+    }
+
+    private string SortIndicator(string column) =>
+        sortBy != column ? "" : (sortDir == "asc" ? "↑" : "↓");
+
+    private async Task HandleSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await LoadProductsAsync();
+    }
+
+    private async Task ResetSearchAsync()
+    {
+        searchTerm = null;
+        await LoadProductsAsync();
+    }
+
+    private async Task ConfirmDeleteAsync(string id)
+    {
+        deleting = true;
+        error = null;
+
+        var result = await Api.DeleteAsync(id);
+        deleting = false;
+        confirmDeleteId = null;
+
+        if (result.Ok)
+        {
+            items?.RemoveAll(x => x.Id == id);
+        }
+        else
+        {
+            error = result.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

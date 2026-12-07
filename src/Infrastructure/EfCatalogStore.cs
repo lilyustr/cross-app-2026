@@ -27,6 +27,48 @@ public sealed class EfCatalogStore(AppDbContext db) : ICatalogStore
             .AsEnumerable()
             .Select(ToDomain)
             .ToList();
+    
+    public (IReadOnlyList<Product> Items, int Total) ListPaged(
+    int page,
+    int pageSize,
+    string? search = null,
+    string? sortBy = null,
+    string? sortDir = null)
+{
+    page = page < 1 ? 1 : page;
+    pageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
+
+    var query = db.Products.AsNoTracking();
+
+    if (!string.IsNullOrWhiteSpace(search))
+    {
+        var term = search.Trim().ToLower();
+        query = query.Where(p =>
+            p.Sku.ToLower().Contains(term) ||
+            p.Name.ToLower().Contains(term));
+    }
+
+    var total = query.Count();
+    var isDesc = string.Equals(sortDir, "desc", StringComparison.OrdinalIgnoreCase);
+
+    query = sortBy?.Trim().ToLowerInvariant() switch
+    {
+        "name" => isDesc ? query.OrderByDescending(p => p.Name) : query.OrderBy(p => p.Name),
+        "quantity" => isDesc ? query.OrderByDescending(p => p.Quantity) : query.OrderBy(p => p.Quantity),
+        "unit" => isDesc ? query.OrderByDescending(p => p.Unit) : query.OrderBy(p => p.Unit),
+        _ => isDesc ? query.OrderByDescending(p => p.Sku) : query.OrderBy(p => p.Sku)
+    };
+
+    var items = query
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .AsEnumerable()
+        .Select(r => Product.Create(r.Id, r.Sku, r.Name, r.Unit, r.Quantity))
+        .ToList();
+
+    return (items, total);
+}
+
 
     public Product? GetById(string id) =>
         db.Products
