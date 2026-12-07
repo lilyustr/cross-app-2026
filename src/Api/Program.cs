@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Api.Endpoints;
 using Api.Exceptions;
 using Core.Abstractions;
@@ -14,6 +15,8 @@ builder.Services.AddValidatorsFromAssemblyContaining<Program>();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 var webOrigin = builder.Configuration["Cors:WebOrigin"] ?? "http://localhost:5090";
 builder.Services.AddCors(o => o.AddPolicy("web", p => p

@@ -1,5 +1,3 @@
-﻿using System;
-using System.IO;
 using System.Reflection;
 using Core.Configuration;
 using Core.Domain;
@@ -8,7 +6,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Cli;
 
-internal class Program
+internal sealed class Program
 {
     private static async Task Main(string[] args)
     {

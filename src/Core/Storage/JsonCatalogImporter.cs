@@ -1,10 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Dto;
@@ -24,11 +19,11 @@ public sealed class JsonCatalogImporter : ICatalogImporter
         ct.ThrowIfCancellationRequested();
 
         await using var stream = new FileStream(
-            path, 
-            FileMode.Open, 
-            FileAccess.Read, 
-            FileShare.Read, 
-            bufferSize: 4096, 
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 4096,
             useAsync: true);
 
         // Передаємо JsonOptions другим параметром
@@ -55,17 +50,17 @@ public sealed class JsonCatalogImporter : ICatalogImporter
 
     // Додаткове завдання 1: Потоковий імпорт через IAsyncEnumerable та [EnumeratorCancellation]
     public async IAsyncEnumerable<Product> StreamAsync(
-        string path, 
+        string path,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
         await using var stream = new FileStream(
-            path, 
-            FileMode.Open, 
-            FileAccess.Read, 
-            FileShare.Read, 
-            bufferSize: 4096, 
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 4096,
             useAsync: true);
 
         // Передаємо JsonOptions другим параметром
