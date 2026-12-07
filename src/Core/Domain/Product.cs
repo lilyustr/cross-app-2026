@@ -1,4 +1,5 @@
 namespace Core.Domain;
+
 using Core.Dto;
 
 public sealed class Product
@@ -24,7 +25,7 @@ public sealed class Product
         Unit = unit;
         _quantity = quantity;
     }
-public static Product Create(string id, string sku, string name, string unit, int quantity)
+    public static Product Create(string id, string sku, string name, string unit, int quantity)
     {
         // Перевірка 1: ідентифікатор не може бути порожнім
         if (string.IsNullOrWhiteSpace(id))
@@ -55,7 +56,7 @@ public static Product Create(string id, string sku, string name, string unit, in
             quantity);
     }
 
-// Операція 1: Прихід товару на склад
+    // Операція 1: Прихід товару на склад
     public void RegisterArrival(int amount)
     {
         // Кількість має бути строго більшою за нуль
@@ -79,7 +80,7 @@ public static Product Create(string id, string sku, string name, string unit, in
         _quantity -= amount;
     }
 
-// Перетворення сутності у DTO для збереження (використає сховище)
+    // Перетворення сутності у DTO для збереження (використає сховище)
     public ProductDto ToDto() => new(Id, Sku, Name, Unit, Quantity);
 
     // Відновлення сутності з DTO: обов'язково через фабрику Create з перевірками!

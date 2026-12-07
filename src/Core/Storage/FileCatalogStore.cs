@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Core.Abstractions;
@@ -52,12 +48,12 @@ public sealed class FileCatalogStore : ICatalogStore
 
         _loaded = true;
     }
-    
+
     private void Flush()
     {
         var dtos = _cache.Values.Select(product => product.ToDto()).ToList();
         var tmp = _path + ".tmp";
-        
+
         var directory = Path.GetDirectoryName(_path);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -68,15 +64,15 @@ public sealed class FileCatalogStore : ICatalogStore
         File.Move(tmp, _path, overwrite: true);
     }
 
-    public void Add(Product product)
+    public void Add(Product item)
     {
-        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(item);
         EnsureLoaded();
 
-        if (_cache.ContainsKey(product.Id))
-            throw new DomainException($"Товар з ID {product.Id} вже існує.");
+        if (_cache.ContainsKey(item.Id))
+            throw new DomainException($"Товар з ID {item.Id} вже існує.");
 
-        _cache[product.Id] = product;
+        _cache[item.Id] = item;
         Flush();
     }
 
@@ -97,15 +93,15 @@ public sealed class FileCatalogStore : ICatalogStore
         return GetAll();
     }
 
-    public void Update(Product product)
+    public void Update(Product item)
     {
-        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(item);
         EnsureLoaded();
 
-        if (!_cache.ContainsKey(product.Id))
-            throw new DomainException($"Товар з ID {product.Id} не знайдено.");
+        if (!_cache.ContainsKey(item.Id))
+            throw new DomainException($"Товар з ID {item.Id} не знайдено.");
 
-        _cache[product.Id] = product;
+        _cache[item.Id] = item;
         Flush();
     }
 

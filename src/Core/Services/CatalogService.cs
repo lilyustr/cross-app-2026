@@ -1,12 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Core.Abstractions;
 using Core.Domain;
 using Core.Events;
-using Core.Storage;
 
 namespace Core.Services;
 
@@ -32,12 +26,12 @@ public sealed class CatalogService
     public Product Add(string sku, string name, string unit, int quantity)
     {
         var product = Product.Create(Guid.NewGuid().ToString("N")[..8], sku, name, unit, quantity);
-        
+
         _store.Add(product);
 
         // Подію викликаємо ЛИШЕ ПІСЛЯ успішного збереження в сховище
         OnChanged(product, CatalogChangeKind.Added, quantity);
-        
+
         return product;
     }
 
@@ -68,8 +62,8 @@ public sealed class CatalogService
 
     // 6. Асинхронний імпорт всього списку одразу
     public async Task<int> ImportAsync(
-        ICatalogImporter importer, 
-        string path, 
+        ICatalogImporter importer,
+        string path,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
@@ -81,7 +75,7 @@ public sealed class CatalogService
         {
             ct.ThrowIfCancellationRequested();
 
-            if (_store.GetById(item.Id) is not null) 
+            if (_store.GetById(item.Id) is not null)
                 continue;
 
             _store.Add(item);
@@ -94,9 +88,9 @@ public sealed class CatalogService
 
     // 7. Додаткове завдання: Потоковий асинхронний імпорт із підтримкою IProgress<int>
     public async Task<int> ImportStreamAsync(
-        ICatalogImporter importer, 
-        string path, 
-        IProgress<int>? progress = null, 
+        ICatalogImporter importer,
+        string path,
+        IProgress<int>? progress = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);

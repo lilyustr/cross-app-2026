@@ -1,5 +1,5 @@
-using Core.Domain; 
 using System.Diagnostics;
+using Core.Domain;
 
 namespace Core.Reports;
 
@@ -32,13 +32,13 @@ public static class ReportService
 
     // 2) Топ-N за кількістю
     public static IReadOnlyList<StockLine> TopByQuantity(IEnumerable<Product> source, int n)
-        {
-            return source
-                .TopBy(p => p.Quantity, n) // Перше використання розширювального методу TopBy
-                .Select(p => new StockLine(p.Sku, p.Name, p.Quantity, p.Unit))
-                .ToList();
-        }
- 
+    {
+        return source
+            .TopBy(p => p.Quantity, n) // Перше використання розширювального методу TopBy
+            .Select(p => new StockLine(p.Sku, p.Name, p.Quantity, p.Unit))
+            .ToList();
+    }
+
     // 3a) Групування за одиницею виміру (Method Syntax)
     public static IReadOnlyList<GroupSummary> ByUnit(IEnumerable<Product> source)
     {
@@ -92,7 +92,7 @@ public static class ReportService
     // Додаткове завдання 1: GroupJoin двох колекцій (товари x переміщення)
     //З'єднує товари Product із їхніми переміщеннями StockMovement
     public static IReadOnlyList<MovementSummary> ProductMovementsSummary(
-        IEnumerable<Product> products, 
+        IEnumerable<Product> products,
         IEnumerable<StockMovement> movements)
     {
         return products

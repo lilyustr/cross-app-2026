@@ -431,3 +431,26 @@ dotnet test
 
 ### Скріншот інтерфейсу
 ![Список товарів у Blazor Web](image.png)
+
+
+## Архітектура та напрямок залежностей
+
+Залежності спрямовані всередину — до доменної моделі (`Core`), яка не залежить від бази даних чи вебфреймворку:
+
+```text
+Core           -> нічого з наших проєктів не використовує (домен, інваріанти, інтерфейси)
+Contracts      -> нічого з наших проєктів не використовує (спільні DTO для Api та Web)
+Infrastructure -> Core (EF Core, AppDbContext, міграції, EfCatalogStore)
+Api            -> Core, Infrastructure, Contracts (Minimal API, валідація, DI)
+Cli            -> Core, Infrastructure (консольний клієнт)
+Web            -> Contracts (Blazor Interactive Server, лише HTTP-контракт Api)
+Core.Tests     -> Core (модульні тести домену)
+Api.Tests      -> Api, Contracts, Infrastructure (інтеграційні тести)
+```
+
+### Команди міграцій EF Core
+
+```bash
+dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```

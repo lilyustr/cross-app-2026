@@ -1,7 +1,5 @@
-using System;
-using Core.Domain;
-using Core.Events;
 using Core.Abstractions;
+using Core.Events;
 
 namespace Core.Services;
 

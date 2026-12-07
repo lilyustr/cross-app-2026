@@ -1,16 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Core.Abstractions;
-using Core.Domain;
 using Core.Events;
 using Core.Reports;
 using Core.Services;
 using Core.Storage;
-using Xunit;
 
 namespace Core.Tests;
 
@@ -110,7 +101,7 @@ public class CatalogServiceTests
         {
             using var userCts = new CancellationTokenSource();
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(1));
-            
+
             await Task.Delay(10);
 
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(userCts.Token, timeoutCts.Token);
@@ -129,40 +120,40 @@ public class CatalogServiceTests
         }
     }
 
-[Fact]
-public async Task ImportStreamAsync_ReportsProgress()//перевірка прогресу
-{
-    var tempFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.json");
-    var json = "[{\"Id\":\"id-100\",\"Sku\":\"SKU-100\",\"Name\":\"Test1\",\"Unit\":\"шт\",\"Quantity\":5}," +
-               "{\"Id\":\"id-101\",\"Sku\":\"SKU-101\",\"Name\":\"Test2\",\"Unit\":\"шт\",\"Quantity\":10}]";
-    await File.WriteAllTextAsync(tempFile, json);
-
-    try
+    [Fact]
+    public async Task ImportStreamAsync_ReportsProgress()//перевірка прогресу
     {
-        var service = new CatalogService(new InMemoryCatalogStore());
-        var reportedValues = new List<int>();
-        
-        // Синхронний IProgress для надійного фіксування кожного виклику в тестах
-        var progress = new SyncProgress<int>(reportedValues.Add);
+        var tempFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.json");
+        var json = "[{\"Id\":\"id-100\",\"Sku\":\"SKU-100\",\"Name\":\"Test1\",\"Unit\":\"шт\",\"Quantity\":5}," +
+                   "{\"Id\":\"id-101\",\"Sku\":\"SKU-101\",\"Name\":\"Test2\",\"Unit\":\"шт\",\"Quantity\":10}]";
+        await File.WriteAllTextAsync(tempFile, json);
 
-        await service.ImportStreamAsync(new JsonCatalogImporter(), tempFile, progress);
+        try
+        {
+            var service = new CatalogService(new InMemoryCatalogStore());
+            var reportedValues = new List<int>();
 
-        Assert.NotEmpty(reportedValues);
-        Assert.Equal(2, reportedValues.Count);
-        Assert.Equal(2, reportedValues.Last());
+            // Синхронний IProgress для надійного фіксування кожного виклику в тестах
+            var progress = new SyncProgress<int>(reportedValues.Add);
+
+            await service.ImportStreamAsync(new JsonCatalogImporter(), tempFile, progress);
+
+            Assert.NotEmpty(reportedValues);
+            Assert.Equal(2, reportedValues.Count);
+            Assert.Equal(2, reportedValues.Last());
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+                File.Delete(tempFile);
+        }
     }
-    finally
+
+    // Допоміжний синхронний IProgress для тестів
+    private sealed class SyncProgress<T> : IProgress<T>
     {
-        if (File.Exists(tempFile))
-            File.Delete(tempFile);
+        private readonly Action<T> _handler;
+        public SyncProgress(Action<T> handler) => _handler = handler;
+        public void Report(T value) => _handler(value);
     }
-}
-
-// Допоміжний синхронний IProgress для тестів
-private sealed class SyncProgress<T> : IProgress<T>
-{
-    private readonly Action<T> _handler;
-    public SyncProgress(Action<T> handler) => _handler = handler;
-    public void Report(T value) => _handler(value);
-}
 }
