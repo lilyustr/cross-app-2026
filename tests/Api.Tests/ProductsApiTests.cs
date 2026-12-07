@@ -25,7 +25,7 @@ public sealed class ProductsApiTests : IClassFixture<WebApplicationFactory<Progr
             Quantity: 40);
 
         // Act 1: POST -> 201 Created
-        var postResponse = await _client.PostAsJsonAsync("/api/products", newProduct);
+        var postResponse = await _client.PostAsJsonAsync("/api/v1/products", newProduct);
 
         // Assert 1
         Assert.Equal(HttpStatusCode.Created, postResponse.StatusCode);
@@ -54,10 +54,10 @@ public sealed class ProductsApiTests : IClassFixture<WebApplicationFactory<Progr
         var sku = $"DUP-{Guid.NewGuid():N}"[..12];
         var request = new SaveProductRequest(sku, "Brick", "pcs", 100);
 
-        var first = await _client.PostAsJsonAsync("/api/products", request);
+        var first = await _client.PostAsJsonAsync("/api/v1/products", request);
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        var duplicate = await _client.PostAsJsonAsync("/api/products", request);
+        var duplicate = await _client.PostAsJsonAsync("/api/v1/products", request);
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
@@ -66,7 +66,7 @@ public sealed class ProductsApiTests : IClassFixture<WebApplicationFactory<Progr
     {
         var invalid = new SaveProductRequest("", "X", "", -5);
 
-        var response = await _client.PostAsJsonAsync("/api/products", invalid);
+        var response = await _client.PostAsJsonAsync("/api/v1/products", invalid);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }

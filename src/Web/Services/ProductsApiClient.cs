@@ -21,14 +21,14 @@ public sealed class ProductsApiClient(HttpClient http)
         if (!string.IsNullOrWhiteSpace(sortDir))
             queryParams.Add($"sortDir={Uri.EscapeDataString(sortDir)}");
 
-        var url = $"api/products?{string.Join("&", queryParams)}";
+        var url = $"api/v1/products?{string.Join("&", queryParams)}";
         var page = await http.GetFromJsonAsync<PagedResponse<ProductDto>>(url, ct);
         return page?.Items.ToList() ?? [];
     }
 
     public async Task<ProductDto?> FindAsync(string id, CancellationToken ct = default)
     {
-        using var response = await http.GetAsync($"api/products/{id}", ct);
+        using var response = await http.GetAsync($"api/v1/products/{id}", ct);
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
 
@@ -37,16 +37,16 @@ public sealed class ProductsApiClient(HttpClient http)
     }
 
     public Task<ApiResult> CreateAsync(ProductDto model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Post, "api/products", model, ct);
+        SendAsync(HttpMethod.Post, "api/v1/products", model, ct);
 
     public Task<ApiResult> UpdateAsync(ProductDto model, CancellationToken ct = default) =>
-        SendAsync(HttpMethod.Put, $"api/products/{model.Id}", model, ct);
+        SendAsync(HttpMethod.Put, $"api/v1/products/{model.Id}", model, ct);
 
     public async Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
     {
         try
         {
-            using var response = await http.DeleteAsync($"api/products/{id}", ct);
+            using var response = await http.DeleteAsync($"api/v1/products/{id}", ct);
 
             if (response.IsSuccessStatusCode)
                 return new ApiResult(true);

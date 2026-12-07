@@ -12,7 +12,7 @@ public static class ProductEndpoints
 {
     public static void MapProducts(this WebApplication app)
     {
-        var group = app.MapGroup("/api/products").WithTags("Products");
+        var group = app.MapGroup("/api/v1/products").WithTags("Products");
 
         // 1. GET списку товарів з пагінацією, пошуком та сортуванням
         group.MapGet("/", Results<Ok<PagedResponse<ProductDto>>, ValidationProblem> (
@@ -72,7 +72,7 @@ public static class ProductEndpoints
 
             store.Add(created);
 
-            return TypedResults.Created($"/api/products/{created.Id}", created.ToContractDto());
+            return TypedResults.Created($"/api/v1/products/{created.Id}", created.ToContractDto());
         })
         .AddEndpointFilter<ValidationFilter<SaveProductRequest>>();
 

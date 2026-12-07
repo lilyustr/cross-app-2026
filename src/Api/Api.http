@@ -6,16 +6,16 @@ GET {{baseUrl}}/health
 Accept: application/json
 
 ### 2. Отримати список усіх товарів (GET list)
-GET {{baseUrl}}/api/products
+GET {{baseUrl}}/api/v1/products
 Accept: application/json
 
 ### 3. Отримати товари з низьким залишком (GET low-stock)
-GET {{baseUrl}}/api/products/low-stock?threshold=5
+GET {{baseUrl}}/api/v1/products/low-stock?threshold=5
 Accept: application/json
 
 ### 4. Створити новий товар (POST -> 201 Created)
 # @name createProduct
-POST {{baseUrl}}/api/products
+POST {{baseUrl}}/api/v1/products
 Content-Type: application/json
 
 {
@@ -26,7 +26,7 @@ Content-Type: application/json
 }
 
 ### 5. Перевірка валідації (POST -> 400 Bad Request)
-POST {{baseUrl}}/api/products
+POST {{baseUrl}}/api/v1/products
 Content-Type: application/json
 
 {
@@ -37,11 +37,11 @@ Content-Type: application/json
 }
 
 ### 6. Отримати створений товар за id (GET /{id} -> 200 OK)
-GET {{baseUrl}}/api/products/{{productId}}
+GET {{baseUrl}}/api/v1/products/{{productId}}
 Accept: application/json
 
 ### 7. Повністю оновити товар (PUT /{id} -> 200 OK)
-PUT {{baseUrl}}/api/products/{{productId}}
+PUT {{baseUrl}}/api/v1/products/{{productId}}
 Content-Type: application/json
 
 {
@@ -52,12 +52,12 @@ Content-Type: application/json
 }
 
 ### 8. Видалити товар (DELETE /{id} -> 204 No Content)
-DELETE {{baseUrl}}/api/products/{{productId}}
+DELETE {{baseUrl}}/api/v1/products/{{productId}}
 
 ### 9. Перевірити, що товар видалено (GET /{id} -> 404 Not Found)
-GET {{baseUrl}}/api/products/{{productId}}
+GET {{baseUrl}}/api/v1/products/{{productId}}
 Accept: application/json
 
-### Отримати список товарів з пагінацією та пошуком
-GET {{baseUrl}}/api/products?page=1&pageSize=10&search=Cement
+### 10. Отримати список товарів з пагінацією та пошуком
+GET {{baseUrl}}/api/v1/products?page=1&pageSize=10&search=Cement
 Accept: application/json
